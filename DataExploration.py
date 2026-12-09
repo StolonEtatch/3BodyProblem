@@ -71,5 +71,117 @@ for feature in features:
     plt.tight_layout()
     plt.show()
 
+# Gravitational constant in compatible units:
+# pc (km/s)^2 / solar mass
+G = 4.30091e-3
+
+# Total masses
+df["M_binary"] = df["m1"] + df["m2"]
+df["M_total"] = df["M_binary"] + df["m3"]
+
+# Mass ratios
+df["q_binary"] = df["m2"] / df["m1"]
+df["q_incoming"] = df["m3"] / df["M_binary"]
+df["q31"] = df["m3"] / df["m1"]
+df["q32"] = df["m3"] / df["m2"]
+
+# Normalised impact parameters
+df["b_over_a"] = df["b_pc"] / df["a_pc"]
+df["b_over_bmax"] = df["b_pc"] / df["b_max_pc"]
+
+# Characteristic orbital velocity
+df["v_orb"] = np.sqrt(
+    G * df["M_binary"] / df["a_pc"]
+)
+
+df["v_ratio"] = df["v_km_s"] / df["v_orb"]
+
+# Reduced mass
+df["mu"] = (
+    df["M_binary"] * df["m3"] / df["M_total"]
+)
+
+# Energy scales
+df["E_binding"] = (
+    G * df["m1"] * df["m2"] / (2 * df["a_pc"])
+)
+
+df["E_kinetic"] = (
+    0.5 * df["mu"] * df["v_km_s"]**2
+)
+
+df["energy_ratio"] = (
+    df["E_kinetic"] / df["E_binding"]
+)
+
+# Binary separation parameters
+df["r_peri"] = df["a_pc"] * (1 - df["e"])
+df["r_apo"] = df["a_pc"] * (1 + df["e"])
+
+df["r_initial"] = (
+    df["a_pc"] * (1 - df["e"]**2)
+    / (1 + df["e"] * np.cos(df["f"]))
+)
+
+# Logarithmic transformations
+df["log_a"] = np.log10(df["a_pc"])
+df["log_b"] = np.log10(df["b_pc"])
+df["log_t_coal"] = np.log10(df["t_coal_yr"])
+df["log_energy_ratio"] = np.log10(df["energy_ratio"])
+df["log_b_over_a"] = np.log10(df["b_over_a"])
+
+def plot_outcome_probability(feature, n_bins=20):
+
+    # Divide the data into equally populated bins
+    bins = pd.qcut(
+        df[feature],
+        q=n_bins,
+        duplicates="drop"
+    )
+
+    # Calculate outcome probabilities in each bin
+    probabilities = pd.crosstab(
+        bins,
+        df["Outcome_Name"],
+        normalize="index"
+    )
+
+    # Calculate the mean parameter value in each bin
+    x = df.groupby(bins, observed=True)[feature].mean()
+
+    probabilities.index = x.to_numpy()
+
+    # Plot
+    probabilities.plot(
+        figsize=(9, 5),
+        marker="o"
+    )
+
+    plt.xlabel(feature)
+    plt.ylabel("Outcome probability")
+    plt.title(f"Outcome probability vs {feature}")
+    plt.ylim(0, 1)
+    plt.grid(alpha=0.3)
+    plt.tight_layout()
+    plt.show()
+
+for feature in features:
+    plot_outcome_probability(feature)
+
+# Analyse physically motivated features
+derived_features = [
+    "q_binary",
+    "q_incoming",
+    "q31",
+    "q32",
+    "log_b_over_a",
+    "b_over_bmax",
+    "v_ratio",
+    "log_energy_ratio",
+    "log_t_coal"
+]
+
+for feature in derived_features:
+    plot_outcome_probability(feature)
 
 
